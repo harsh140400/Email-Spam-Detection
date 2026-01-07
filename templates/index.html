@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield Mail Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-main: #050814;
+            --bg-panel: #0b1020;
+            --bg-panel-alt: #0f172a;
+            --accent: #18ff92;
+            --accent-soft: rgba(24, 255, 146, 0.12);
+            --accent-secondary: #38bdf8;
+            --danger: #f97373;
+            --text-main: #e5e7eb;
+            --text-muted: #9ca3af;
+            --border-subtle: #1f2937;
+            --shadow-strong: 0 20px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+                radial-gradient(circle at 80% 100%, rgba(56, 189, 248, 0.08), transparent 60%),
+                radial-gradient(circle at 10% 70%, rgba(34, 197, 94, 0.10), transparent 55%),
+                linear-gradient(135deg, #020617 0%, #020617 40%, #020617 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .scan-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image:
+                linear-gradient(to right, rgba(15, 23, 42, 0.7) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.7) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -2;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+            padding: 18px 10px 10px;
+        }
+
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.25), transparent 55%);
+            margin-bottom: 12px;
+        }
+
+        .brand-lockup span {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+        }
+
+        .lock-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.76rem;
+            color: var(--accent);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+        }
+
+        header h1 {
+            font-size: 2.4rem;
+            margin-bottom: 8px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            background: linear-gradient(to right, #f9fafb, #d1fae5, #a5f3fc);
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        header p {
+            font-size: 0.98rem;
+            color: var(--text-muted);
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        .header-meta {
+            margin-top: 14px;
+            font-size: 0.8rem;
+            color: var(--accent-secondary);
+            opacity: 0.9;
+        }
+
+        .header-meta span {
+            opacity: 0.8;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1.15fr 0.95fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.15), transparent 55%),
+                        linear-gradient(145deg, #020617, #020617 35%, #020617 100%);
+            border-radius: 16px;
+            padding: 22px 22px 20px;
+            border: 1px solid rgba(15, 23, 42, 0.9);
+            box-shadow: var(--shadow-strong);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 110% -10%, rgba(34, 197, 94, 0.15), transparent 55%);
+            opacity: 0.9;
+            pointer-events: none;
+        }
+
+        .card-inner {
+            position: relative;
+            z-index: 1;
+        }
+
+        .card h2 {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #e5e7eb;
+            margin-bottom: 16px;
+            font-size: 1.1rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .card h2 span {
+            display: inline-flex;
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: var(--accent-secondary);
+        }
+
+        .card h2 small {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 2px 8px;
+            border: 1px solid rgba(55, 65, 81, 0.9);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .info-box {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid rgba(55, 65, 81, 0.9);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .info-box strong {
+            color: var(--accent-secondary);
+            font-size: 0.8rem;
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        label::before {
+            content: "●";
+            font-size: 0.6rem;
+            color: var(--accent);
+        }
+
+        textarea {
+            width: 100%;
+            height: 220px;
+            padding: 12px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.9), #020617);
+            color: var(--text-main);
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+        }
+
+        textarea::placeholder {
+            color: rgba(148, 163, 184, 0.6);
+        }
+
+        textarea:focus {
+            border-color: var(--accent-secondary);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4),
+                        0 0 32px rgba(8, 47, 73, 0.6);
+            background: radial-gradient(circle at 0 0, rgba(34, 197, 94, 0.1), #020617);
+        }
+
+        button {
+            background: radial-gradient(circle at 0 0, rgba(34, 197, 94, 0.25), transparent 52%),
+                        linear-gradient(135deg, #22c55e 0%, #22c55e 40%, #38bdf8 100%);
+            color: #020617;
+            padding: 11px 22px;
+            border: none;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, filter 0.15s;
+            box-shadow: 0 12px 30px rgba(34, 197, 94, 0.4);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+            box-shadow: 0 18px 45px rgba(8, 47, 73, 0.9);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 14px 10px;
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .spinner {
+            border: 3px solid rgba(148, 163, 184, 0.25);
+            border-top: 3px solid var(--accent-secondary);
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 6px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: linear-gradient(135deg, rgba(248, 113, 113, 0.26), rgba(127, 29, 29, 0.9));
+            color: #fee2e2;
+            padding: 10px 12px;
+            border-radius: 10px;
+            display: none;
+            margin-top: 12px;
+            font-size: 0.86rem;
+            border: 1px solid rgba(248, 113, 113, 0.9);
+        }
+
+        .result {
+            display: none;
+            margin-top: 10px;
+            padding: 18px 16px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(15, 23, 42, 0.9);
+            background: radial-gradient(circle at 120% -10%, rgba(56, 189, 248, 0.32), transparent 60%),
+                        linear-gradient(145deg, #020617, #020617 60%, #020617 100%);
+        }
+
+        .result.spam {
+            box-shadow: 0 0 35px rgba(248, 113, 113, 0.45);
+            border-color: rgba(239, 68, 68, 0.9);
+        }
+
+        .result.ham {
+            box-shadow: 0 0 35px rgba(52, 211, 153, 0.4);
+            border-color: rgba(16, 185, 129, 0.9);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .result-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05rem;
+        }
+
+        .prediction-pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            border: 1px solid rgba(148, 163, 184, 0.8);
+            color: var(--text-muted);
+            background: rgba(15, 23, 42, 0.9);
+        }
+
+        .result-icon {
+            font-size: 1.4rem;
+        }
+
+        .result-item {
+            margin: 6px 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .result-item strong {
+            display: inline-block;
+            width: 140px;
+            color: var(--text-main);
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .probability-group {
+            margin-top: 10px;
+        }
+
+        .probability-bar {
+            width: 100%;
+            height: 22px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 999px;
+            margin-top: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(31, 41, 55, 0.9);
+        }
+
+        .probability-fill {
+            height: 100%;
+            text-align: center;
+            color: #020617;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: width 0.45s ease-out;
+            font-size: 0.78rem;
+        }
+
+        #spamBar {
+            background: linear-gradient(135deg, #fb7185, #f97316);
+        }
+
+        #hamBar {
+            background: linear-gradient(135deg, #22c55e, #38bdf8);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.9);
+            padding: 10px 10px 9px;
+            border-radius: 10px;
+            text-align: left;
+            border: 1px solid rgba(31, 41, 55, 0.9);
+        }
+
+        .stat-box .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+
+        .stat-box .value {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-top: 12px;
+        }
+
+        .status-badge.spam {
+            background: rgba(248, 113, 113, 0.16);
+            color: #fecaca;
+            border: 1px solid rgba(248, 113, 113, 0.8);
+        }
+
+        .status-badge.ham {
+            background: rgba(34, 197, 94, 0.16);
+            color: #bbf7d0;
+            border: 1px solid rgba(34, 197, 94, 0.8);
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 6px;
+        }
+
+        .feature {
+            background: radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.22), transparent 65%),
+                        linear-gradient(145deg, #020617, #020617 70%, #020617 100%);
+            padding: 16px 14px;
+            border-radius: 14px;
+            text-align: left;
+            border: 1px solid rgba(31, 41, 55, 0.9);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+        }
+
+        .feature h3 {
+            color: #e5e7eb;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+        }
+
+        .feature p {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .footer-note {
+            padding-top: 10px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            opacity: 0.75;
+        }
+
+        .footer-note span {
+            color: var(--accent-secondary);
+        }
+
+        @media (max-width: 860px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card {
+                padding: 18px 16px 14px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scan-grid"></div>
+    <div class="container">
+        <header>
+            <div class="brand-lockup">
+                <div class="lock-icon">🔒</div>
+                <span>CYBERSHIELD · MAIL SPAM ANALYZER</span>
+            </div>
+            <h1>Inbound Email Threat Scanner</h1>
+            <p>Inspect suspicious emails in a secure, sandboxed environment powered by a machine learning spam classifier.</p>
+            <div class="header-meta">
+                <span>Model: Multinomial Naive Bayes · Vectorizer: TF‑IDF · Status: Online</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <div class="card-inner">
+                    <h2>
+                        <span>◎</span>
+                        ANALYZE PAYLOAD
+                        <small>Client-side input only · nothing stored</small>
+                    </h2>
+
+                    <div class="info-box">
+                        <strong>HOW IT WORKS</strong>
+                        <span>
+                            Paste the full email (subject + body). The engine tokenizes, vectorizes and classifies it as spam or legitimate using a trained ML model.
+                        </span>
+                    </div>
+
+                    <form id="spamForm" onsubmit="checkEmail(event)">
+                        <div class="form-group">
+                            <label for="emailText">Email content (raw text)</label>
+                            <textarea
+                                id="emailText"
+                                placeholder="Example: 
+
+Subject: Urgent – Verify Your Account Now
+
+Body: Dear user, we detected unusual login activity on your account. Click the secure link below within 24 hours to avoid suspension..."
+                                required
+                            ></textarea>
+                        </div>
+
+                        <button type="submit" id="checkBtn">
+                            <span>🚀 Run Spam Scan</span>
+                        </button>
+
+                        <div class="loading" id="loading">
+                            <div class="spinner"></div>
+                            <p>Running content scan and probability checks...</p>
+                        </div>
+
+                        <div class="error" id="error"></div>
+                    </form>
+
+                    <div class="sample-emails">
+                        <h3 style="font-size:0.82rem; text-transform:uppercase; letter-spacing:0.14em; color:var(--text-muted); margin-top:14px;">Quick test samples</h3>
+                        <button class="sample-btn" onclick="useSample('Click here to win FREE MONEY NOW! Limited time offer!!!')">
+                            Spam pattern: lottery / free money
+                        </button>
+                        <button class="sample-btn" onclick="useSample('Hi John, can you review the quarterly report? It\\'s due tomorrow.')">
+                            Legitimate: internal work email
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-inner">
+                    <h2>
+                        <span>◎</span>
+                        THREAT INTELLIGENCE
+                        <small>Real-time model verdict</small>
+                    </h2>
+
+                    <div id="result" class="result">
+                        <div class="result-header">
+                            <div class="result-title">
+                                <div class="result-icon" id="predictionIcon"></div>
+                                <div>
+                                    <div id="predictionText" style="font-weight:600;"></div>
+                                    <div class="prediction-pill">ML CLASSIFIER · LIVE DECISION</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="result-item">
+                            <strong>Overall confidence</strong>
+                            <span id="confidenceText"></span>
+                        </div>
+
+                        <div class="probability-group" style="margin-top:8px;">
+                            <div class="result-item" style="margin-bottom:2px;">
+                                <strong>Spam probability</strong>
+                            </div>
+                            <div class="probability-bar">
+                                <div class="probability-fill" id="spamBar" style="width:0%;">
+                                    <span id="spamPercent">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="probability-group" style="margin-top:10px;">
+                            <div class="result-item" style="margin-bottom:2px;">
+                                <strong>Legitimate probability</strong>
+                            </div>
+                            <div class="probability-bar">
+                                <div class="probability-fill" id="hamBar" style="width:0%;">
+                                    <span id="hamPercent">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stats">
+                            <div class="stat-box">
+                                <div class="label">Email length (chars)</div>
+                                <div class="value" id="emailLength">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="label">Word count</div>
+                                <div class="value" id="wordCount">0</div>
+                            </div>
+                        </div>
+
+                        <div id="statusBadge"></div>
+                    </div>
+
+                    <div class="footer-note">
+                        Engine uses a statistical **multinomial** classifier over TF‑IDF features to approximate spam likelihood for each payload.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <div class="feature">
+                <div class="feature-icon">🛡️</div>
+                <h3>Zero‑trust posture</h3>
+                <p>Every email is treated as hostile by default and evaluated by content, structure, and linguistic patterns before being marked safe.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📡</div>
+                <h3>Signal‑driven ML</h3>
+                <p>Token frequencies, suspicious phrases, and spam indicators are combined through a Naive Bayes model for fast, explainable scoring.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔍</div>
+                <h3>Local sandbox</h3>
+                <p>Analysis happens within your environment; no email bodies are stored or transmitted beyond this scanning session.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function checkEmail(e) {
+            e.preventDefault();
+
+            const emailText = document.getElementById('emailText').value.trim();
+            const checkBtn = document.getElementById('checkBtn');
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const result = document.getElementById('result');
+
+            if (!emailText) {
+                showError('Please enter email content');
+                return;
+            }
+
+            if (emailText.length < 10) {
+                showError('Email content is too short. Please provide more text.');
+                return;
+            }
+
+            checkBtn.disabled = true;
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            result.style.display = 'none';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email: emailText })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    showError(data.error || 'Error analyzing email');
+                    return;
+                }
+
+                displayResults(data);
+            } catch (err) {
+                showError('Network error. Please try again.');
+                console.error('Error:', err);
+            } finally {
+                checkBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            const result = document.getElementById('result');
+            const isSpam = data.prediction === 'SPAM';
+
+            const predictionIcon = document.getElementById('predictionIcon');
+            const predictionText = document.getElementById('predictionText');
+
+            if (isSpam) {
+                predictionIcon.textContent = '⚠️';
+                predictionText.textContent = 'SPAM PAYLOAD DETECTED';
+                result.className = 'result spam';
+            } else {
+                predictionIcon.textContent = '✅';
+                predictionText.textContent = 'EMAIL MARKED AS LEGITIMATE';
+                result.className = 'result ham';
+            }
+
+            document.getElementById('confidenceText').textContent = `${data.confidence}%`;
+
+            const spamBar = document.getElementById('spamBar');
+            const hamBar = document.getElementById('hamBar');
+            spamBar.style.width = data.spam_probability + '%';
+            hamBar.style.width = data.ham_probability + '%';
+
+            document.getElementById('spamPercent').textContent =
+                Math.round(data.spam_probability) + '%';
+            document.getElementById('hamPercent').textContent =
+                Math.round(data.ham_probability) + '%';
+
+            document.getElementById('emailLength').textContent = data.email_length;
+            document.getElementById('wordCount').textContent = data.word_count;
+
+            const badgeClass = isSpam ? 'spam' : 'ham';
+            const badgeText = isSpam ? '🚨 High‑risk content' : '✓ No spam indicators found';
+
+            document.getElementById('statusBadge').innerHTML =
+                `<div class="status-badge ${badgeClass}">${badgeText}</div>`;
+
+            result.style.display = 'block';
+        }
+
+        function showError(message) {
+            const error = document.getElementById('error');
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        function useSample(text) {
+            document.getElementById('emailText').value = text;
+            document.getElementById('emailText').focus();
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('Cybersecurity-themed Email Spam Detection UI loaded');
+        });
+    </script>
+</body>
+</html>
